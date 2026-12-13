@@ -1,0 +1,13 @@
+{
+  "name": "genlayer-milestone-judge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "python3 tests/test_milestone_judge.py",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "dependencies": {
+    "genlayer-js": "^2.2.0"
+  }
+}
