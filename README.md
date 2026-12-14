@@ -14,6 +14,10 @@ reason are stored in contract state for anyone to read.
 
 ## Live demo (Studionet)
 
+- **Frontend:** https://shohag69g.github.io/genlayer-milestone-judge/
+  (reads the contract live via genlayer-js; connect a Studionet wallet
+  to submit evidence)
+
 Deployed and exercised end-to-end on GenLayer Studionet:
 
 - Contract: `0x0950898E439629360550def44959769D700A4aa1`

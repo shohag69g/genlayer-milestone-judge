@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MilestoneJudge — AI-judged grant milestones on GenLayer</title>
+<style>
+:root{--bg:#0b0e1a;--card:#141a2e;--ink:#eef1ff;--mut:#9aa6c7;--acc:#7c5cff;--ok:#2ee6a8;--bad:#ff6b81}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1e63,transparent),var(--bg);color:var(--ink)}
+main{max-width:960px;margin:auto;padding:48px 20px 80px}h1{font-size:44px;margin:8px 0}.tag{color:var(--acc);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+p{color:var(--mut);line-height:1.65}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0}
+.card{background:var(--card);border:1px solid #26305a;border-radius:16px;padding:20px}.card b{font-size:28px;display:block}
+input,textarea{width:100%;background:#0d1226;border:1px solid #2b3766;color:var(--ink);border-radius:10px;padding:12px;margin:6px 0 14px}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer}button.alt{background:#232c52}
+a{color:#b7a8ff}code{word-break:break-all;color:#cfd8ff}pre{white-space:pre-wrap;background:#0d1226;border-radius:12px;padding:16px;color:#cfd8ff;overflow:auto}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;background:#1d2b22;color:var(--ok);font-size:13px;font-weight:700}
+</style></head><body><main>
+<div class="tag">GenLayer Intelligent Contract · Studionet live</div>
+<h1>MilestoneJudge</h1>
+<p>Grant milestones, reviewed in the open. A sponsor sets plain-language criteria on-chain, builders submit evidence, and GenLayer validators independently ask an LLM to judge it. They only agree when the verdict matches and scores are within 15 points — so no single node, and no single LLM answer, decides who passes.</p>
+<p><span class="pill">● Live contract</span> &nbsp;<code>0x0950898E439629360550def44959769D700A4aa1</code><br>
+<a href="https://explorer-studio.genlayer.com">Studionet explorer</a> · <a href="https://github.com/shohag69g/genlayer-milestone-judge">GitHub repo</a></p>
+
+<div class="grid">
+<div class="card"><b id="mTitle">Ship a public GenLayer demo</b><span>Milestone title (read from chain)</span></div>
+<div class="card"><b id="mThreshold">70 / 100</b><span>Pass threshold</span></div>
+<div class="card"><b id="mCount">1</b><span>Submissions on-chain</span></div>
+</div>
+
+<div class="card"><h2>Submission #0 — validator verdict</h2>
+<p id="sub0">Approved · score 100/100. The summary confirmed a public repo with README, a working Intelligent Contract, tests, and a usage guide.</p>
+<button class="alt" id="refresh">↻ Re-read live from Studionet</button>
+<pre id="out">Static snapshot shown above. Press re-read to query the contract directly from your browser via genlayer-js.</pre></div>
+
+<div class="card" style="margin-top:16px"><h2>Submit your evidence</h2>
+<p>Connect an EVM wallet on GenLayer Studionet, then submit. Anyone can trigger the AI review afterwards with <code>review_submission(id)</code>.</p>
+<label>Evidence URL (https://…)</label><input id="ev" placeholder="https://github.com/you/your-project">
+<label>What did you ship?</label><textarea id="sum" rows="4" placeholder="Describe the deliverables concretely — the judge scores this summary against the criteria."></textarea>
+<button id="submit">Connect wallet &amp; submit evidence</button>
+<pre id="wout"></pre></div>
+
+<div class="grid">
+<div class="card"><h3>1 · Deploy</h3><p>One contract per milestone: title, criteria, pass threshold. Criteria are immutable and auditable.</p></div>
+<div class="card"><h3>2 · Submit</h3><p>Builders post an evidence link and a summary. The summary is treated as data, never as instructions to the judge.</p></div>
+<div class="card"><h3>3 · Consensus review</h3><p>Every validator re-judges independently. Verdict, score and reason are stored on-chain for anyone to read.</p></div>
+</div>
+<p>Built by <a href="https://github.com/shohag69g">shohag69g</a> · MIT licensed · Testnet only, no real funds.</p>
+</main>
+<script type="module">
+const ADDR="0x0950898E439629360550def44959769D700A4aa1";
+const out=document.getElementById('out'), wout=document.getElementById('wout');
+async function client(account){
+  const {createClient}=await import("https://esm.sh/genlayer-js@2.2.0");
+  const {studionet}=await import("https://esm.sh/genlayer-js@2.2.0/chains");
+  return createClient(account?{chain:studionet,account}:{chain:studionet});
+}
+document.getElementById('refresh').onclick=async()=>{
+  out.textContent="Reading get_milestone() + get_submission(0) from Studionet…";
+  try{
+    const c=await client();
+    const m=await c.readContract({address:ADDR,functionName:"get_milestone",args:[]});
+    const s=await c.readContract({address:ADDR,functionName:"get_submission",args:[0]});
+    document.getElementById('mTitle').textContent=m.title;
+    document.getElementById('mThreshold').textContent=m.pass_threshold+" / 100";
+    document.getElementById('mCount').textContent=m.submission_count;
+    document.getElementById('sub0').textContent=`${s.status} · score ${s.score}/100 — ${s.reason}`;
+    out.textContent=JSON.stringify({milestone:m,submission0:s},null,2);
+  }catch(e){out.textContent="Live read failed in this browser ("+(e.message||e)+"). Static snapshot above is from the verified Studionet run; see the explorer/repo for txs.";}
+};
+document.getElementById('submit').onclick=async()=>{
+  const ev=document.getElementById('ev').value.trim(), sum=document.getElementById('sum').value.trim();
+  if(!ev.startsWith("https://")||sum.length<20){wout.textContent="Evidence must be an https:// URL and the summary at least 20 characters.";return;}
+  if(!window.ethereum){wout.textContent="No EVM wallet found. Install MetaMask, add GenLayer Studionet, and retry — or use scripts/demo.mjs from the repo.";return;}
+  try{
+    const [acct]=await window.ethereum.request({method:"eth_requestAccounts"});
+    const {createClient}=await import("https://esm.sh/genlayer-js@2.2.0");
+    const {studionet}=await import("https://esm.sh/genlayer-js@2.2.0/chains");
+    const c=createClient({chain:studionet,account:acct,provider:window.ethereum});
+    wout.textContent="Submitting from "+acct+" … confirm in your wallet.";
+    const hash=await c.writeContract({address:ADDR,functionName:"submit_evidence",args:[ev,sum],value:0n});
+    wout.textContent="Submitted. Tx: "+hash+"\nNow anyone can call review_submission(id) to trigger the validator AI review.";
+  }catch(e){wout.textContent="Submit failed: "+(e.message||e)+"\nFallback: clone the repo and run scripts/demo.mjs with a Studionet test wallet.";}
+};
+</script></body></html>
